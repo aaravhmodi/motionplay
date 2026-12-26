@@ -15,6 +15,8 @@
 
 </div>
 
+<p align="center"><img src="docs/motionplay.png" width="880" alt="The bowling lane with the QR code that pairs your phone"></p>
+
 ## What it does
 
 A hackathon project for the Google DeepMind challenge, built around one idea: **turn a device people
@@ -93,6 +95,10 @@ Hardware volume buttons are not reliably exposed by mobile browsers, so hold-to-
 touchscreen is the supported control.
 
 ## Run it
+
+```sh
+git clone https://github.com/aaravhmodi/motionplay && cd motionplay
+```
 
 Node 22.12+ or 24.
 
