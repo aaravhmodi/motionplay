@@ -1,0 +1,18 @@
+# Game, Gemini coach and phone relay in one container. Copy .env.example to .env first.
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${BIND_IP:-127.0.0.1}:8099:8080"
+
+  # Optional public HTTPS without a domain: docker compose --profile tunnel up -d
+  # Anyone with the address can spend your Gemini quota. Find it with:
+  #   docker compose logs tunnel | grep trycloudflare
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://web:8080
+    depends_on: [web]

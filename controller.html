@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f3f6f8">
+  <title>MotionPlay · Your controller</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { overscroll-behavior: none; }
+    html.armed { touch-action: none; }
+    body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+      margin: 0; min-height: 100svh; color: #3f4852; background: repeating-linear-gradient(#f7f9fa 0 3px, #f1f4f6 3px 4px);
+      font: 400 15px/1.5 Geist, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased;
+      padding: 22px max(22px, env(safe-area-inset-left)) max(22px, env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; align-items: center; }
+    header { display: flex; justify-content: space-between; align-items: baseline; width: 100%; max-width: 420px; margin-bottom: 26px; }
+    .brand { font-size: 19px; font-weight: 300; letter-spacing: -.03em; }
+    .brand span { color: #0b7aa8; font-weight: 500; }
+    .tag, footer { color: #0b7aa8; font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; }
+    main { max-width: 420px; width: 100%; text-align: center; }
+    h1 { font-size: 32px; font-weight: 300; line-height: 1.05; letter-spacing: -.035em; margin: 0 0 8px; }
+    .muted { margin: 0; color: #66707b; }
+    .status { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; margin: 14px 0; font-size: 14.5px; font-weight: 500; text-align: left; }
+    .status::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #5fa24f; box-shadow: 0 0 0 4px #e3f0df; }
+    /* The hold control: a white button with a pale-blue ring, like a controller's main button. */
+    .hold { touch-action: none; width: 228px; height: 228px; border-radius: 50%; display: block; margin: 22px auto; color: #3f4852;
+      font: 400 24px/1.1 Geist, ui-sans-serif, system-ui, sans-serif; letter-spacing: -.02em;
+      background: #fff; border: 1px solid #b5d6e6; box-shadow: 0 0 0 10px #eaf6fb, 0 0 0 11px #dbe6ec, 0 18px 34px -18px rgb(40 55 70 / .3); transition: background .15s, box-shadow .15s; }
+    .hold small { display: block; margin-top: 10px; color: #0b7aa8; font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; }
+    .hold:disabled { color: #7a848e; background: #f4f6f8; box-shadow: 0 0 0 10px #f1f4f6, 0 0 0 11px #dbe6ec; }
+    .hold:disabled small { color: #7a848e; }
+    .hold.recording { background: #0b7aa8; border-color: #0b7aa8; color: #fff; box-shadow: 0 0 0 10px #cfe9f4, 0 0 0 11px #9fd0e6; }
+    .hold.recording small { color: #dff2fa; }
+    .action { border: 1px solid #0b7aa8; border-radius: 12px; background: #0b7aa8; color: #fff; padding: 12px 22px; cursor: pointer; font: 500 15px/1.2 Geist, ui-sans-serif, system-ui, sans-serif; }
+    .action:disabled { background: #f1f4f6; border-color: #dbe6ec; color: #7a848e; }
+    button:focus-visible { outline: 2px solid #0b7aa8; outline-offset: 4px; }
+    .meter { height: 3px; border-radius: 3px; background: #dbe6ec; margin: 22px auto; width: 228px; overflow: hidden; }
+    .meter i { display: block; background: #0b7aa8; height: 100%; width: 0; }
+    .instructions { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #dbe6ec; border-bottom: 1px solid #dbe6ec; font-size: 12px; color: #66707b; text-align: left; }
+    .instructions span { padding: 12px 10px; }
+    .instructions span + span { border-left: 1px solid #dbe6ec; }
+    .instructions b { display: block; margin-bottom: 2px; color: #3f4852; font-size: 14px; font-weight: 500; }
+    #reconnect { margin-top: 18px; }
+    .note { margin: 22px auto 0; max-width: 360px; font-size: 12.5px; line-height: 1.6; text-align: left; color: #66707b; }
+    footer { margin-top: auto; padding-top: 26px; color: #7a848e; }
+  </style>
+</head>
+<body>
+  <header><div class="brand">motion<span>play</span></div><span class="tag">CONTROLLER</span></header>
+  <main>
+    <h1>Lane 01<br>is yours.</h1>
+    <p class="muted">Turn a comfortable movement into a throw.</p>
+    <p id="status" class="status" role="status" aria-live="polite">Connecting to your lane…</p>
+    <button id="enable" class="action">Enable motion sensors</button>
+    <button id="hold" class="hold" disabled aria-label="Hold anywhere on the screen to record, then release to throw">Hold anywhere<small>Release to bowl</small></button>
+    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    <div class="instructions"><span><b>1. Hold</b>Anywhere on screen</span><span><b>2. Swing</b>Small is enough</span><span><b>3. Let go</b>Watch your lane</span></div>
+    <button id="reconnect" class="action" hidden>Reconnect</button>
+    <p class="note">Keep a firm grip on your phone. You never need to let go of it or swing hard. Ask Gemini on the laptop to adapt the controls to smaller movements.<br><br>Motion is captured only while you hold the screen. Volume buttons also work on some phones. Your phone buzzes and crackles when the ball hits the pins (turn the ringer on for the sound). Compact measurements are sent for coaching.</p>
+  </main>
+  <footer>MOTIONPLAY BOWL · EST. 2026</footer>
+  <script type="module" src="/src/controller/main.js"></script>
+</body>
+</html>
