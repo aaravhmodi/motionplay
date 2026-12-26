@@ -1,8 +1,12 @@
 <div align="center">
 
+<img src="docs/logo.svg" width="76" alt="">
+
 # MotionPlay AI
 
-**Your phone becomes the controller. Swing it to bowl on your laptop, then get coached by Gemini<br>on what your motion actually did.**
+**Your phone is the controller.**
+
+Swing it to bowl on your laptop, then get coached by Gemini<br>on what your motion actually did. No app to install.
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES_modules-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
 ![Three.js](https://img.shields.io/badge/Three.js-3D_lane-000000?style=flat-square&logo=threedotjs&logoColor=white)
@@ -11,31 +15,103 @@
 ![MediaPipe](https://img.shields.io/badge/MediaPipe-Pose-0097A7?style=flat-square)
 ![Vitest](https://img.shields.io/badge/Vitest-tested-6E9F18?style=flat-square&logo=vitest&logoColor=white)
 
-[What it does](#what-it-does) · [How a throw works](#how-a-throw-works) · [Architecture](#architecture) · [Gemini](#where-gemini-is-used-and-where-it-is-not) · [Play](#play) · [Run it](#run-it) · [Deploy](#deploy) · [Limits](#limits)
+[What it does](#what-it-does) · [Set it up](#set-it-up) · [Play](#play) · [Architecture](#architecture) · [Limits](#limits)
+
+<img src="docs/motionplay.png" width="880" alt="The bowling lane with the QR code that pairs your phone">
+
+<sub>The laptop screen: scan the code with your phone to pair it. The look is inspired by console sports menus; no Nintendo hardware or Wii SDK is used.</sub>
 
 </div>
 
-<p align="center"><img src="docs/motionplay.png" width="880" alt="The bowling lane with the QR code that pairs your phone"></p>
-
 ## What it does
 
-A hackathon project for the Google DeepMind challenge, built around one idea: **turn a device people
-already own into a motion controller, and make the feedback about the motion measurable instead of
-vague.**
+A hackathon project for the Google DeepMind challenge: turn a phone into a motion controller, and make the feedback about your swing measurable instead of vague.
 
-| | |
-|---|---|
-| **Phone as controller** | Scan a QR code, tap *Enable motion*, hold the screen, swing, release to bowl. No app install, no extra hardware. |
-| **Real physics** | A 3D lane, ball and ten pins in Three.js with cannon-es rigid bodies, and standard ten-frame scoring. |
-| **Swing Lab** | Your measured angular velocity over normalised time, laid over your best throw, with stat tiles and a phone replay. |
-| **Gemini coaching** | After each throw: one insight, one tip and a consistency score over your last 20 throws, as schema-validated JSON. |
-| **Adaptive controls** | Ask for gentler or smaller movements and Gemini rewrites the control mapping; a practice plan updates after games. |
-| **Voice coach** *(optional)* | A Gemini Live session you talk to while bowling; it can change the game through function calls. |
-| **Camera replay** *(optional)* | MediaPipe Pose on the laptop camera adds visual evidence to the coaching. |
+<table>
+<tr>
+<td width="50%" valign="top">
 
-<p align="center"><sub>The look is inspired by approachable console-sports menus. It does not use Nintendo hardware or any Wii SDK.</sub></p>
+**Swing to bowl**
 
-## How a throw works
+Scan the QR code, hold the screen, swing, release. A 3D lane with real pin physics and ten-frame scoring.
+
+</td>
+<td width="50%" valign="top">
+
+**Coaching after each throw**
+
+One insight, one tip and a consistency score over your last 20 throws. Ask for gentler movements and the controls adapt.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**Phone replay**
+
+A small figure repeats your swing from the phone's own rotation data.
+
+<img src="docs/replay.png" alt="A 3D figure replaying the swing">
+
+</td>
+<td width="50%" valign="top">
+
+**Swing Lab**
+
+Your measured rotation speed through the swing, laid over your best throw.
+
+<img src="docs/coach.png" alt="The Swing Lab motion profile chart">
+
+</td>
+</tr>
+</table>
+
+Optional extras: a voice coach you can talk to while bowling (Gemini Live), and camera feedback from your laptop webcam (MediaPipe Pose).
+
+## Set it up
+
+You need a [Gemini API key](https://aistudio.google.com/apikey) and either Docker or Node 22.12+. Phones only share motion sensors over **HTTPS**, so a real phone needs step 2.
+
+**1. Start it.**
+
+```sh
+git clone https://github.com/aaravhmodi/motionplay && cd motionplay
+cp .env.example .env          # add your Gemini API key
+docker compose up -d --build  # http://127.0.0.1:8099
+```
+
+Without Docker: `npm install && npm run build && GEMINI_API_KEY=your-key npm start`.
+
+**2. Put HTTPS in front of it**, one of:
+
+- **Tailscale** (private, both devices signed in): `tailscale serve --bg --https=8445 http://127.0.0.1:8099`
+- **Public and temporary**: `docker compose --profile tunnel up -d`. Anyone with the address can use your Gemini key.
+- Your own Caddy or nginx with a domain.
+
+## Play
+
+1. Open the HTTPS address on your laptop.
+2. Scan the QR code with your phone, tap **Enable motion** and allow the sensor prompt.
+3. Hold the screen, swing, and release to let go of the ball. Keep a firm grip on the phone.
+4. Look at **Replay** and **Coach** on the laptop. A game has ten frames; **New game** restarts.
+
+No phone handy? **Simulated throw** plays without one.
+
+## Architecture
+
+| Part | Where | What it does |
+|---|---|---|
+| Pairing and transport | `server/relay.js`, `src/net.js`, `src/controller/` | In-memory rooms over HTTP long-polling, so phone and laptop need not share a network. QR pairing, sensor permission, haptics on release |
+| Motion | `src/motion/` | Sample validation, feature extraction, and the adjustable mapping to throw parameters |
+| Game | `src/game/` | Three.js lane, cannon-es physics (12 solver iterations, sleeping bodies), ten-frame scoring, audio |
+| Swing Lab and replay | `src/ui/swinglab.js`, `src/ui/twin.js` | Measured profile over the best throw; a small 3D figure that repeats the swing from gyro rates alone |
+| Coach | `api/coach.js`, `src/coach/` | Gemini via `@google/genai`, JSON schema output, labeled local fallback if unavailable |
+| Adapt and plan | `api/adapt.js`, `api/plan.js`, `src/ui/` | Control adaptation and practice plans, each with tests |
+| Voice | `api/live-token.js`, `src/coach/live.js` | Gemini Live session with function calls into the game |
+| Camera | `src/camera/` | MediaPipe Pose landmarks (33 per sample), joint angles scaled by frame aspect, replay |
+| Shared contract | `src/shared/contract.js` | `Sample`, `Features`, `ThrowParams`, `ThrowResult`, `CoachReply`, written first so parallel work fit together |
+
+### How a throw works
 
 ```mermaid
 flowchart LR
@@ -59,20 +135,6 @@ flowchart LR
 5. Features, result and the last 20 throws go to the coach; the reply is validated against a
    schema before anything is shown.
 
-## Architecture
-
-| Part | Where | What it does |
-|---|---|---|
-| Pairing and transport | `server/relay.js`, `src/net.js`, `src/controller/` | In-memory rooms over HTTP long-polling, so phone and laptop need not share a network. QR pairing, sensor permission, haptics on release |
-| Motion | `src/motion/` | Sample validation, feature extraction, and the adjustable mapping to throw parameters |
-| Game | `src/game/` | Three.js lane, cannon-es physics (12 solver iterations, sleeping bodies), ten-frame scoring, audio |
-| Swing Lab and replay | `src/ui/swinglab.js`, `src/ui/twin.js` | Measured profile over the best throw; a small 3D figure that repeats the swing from gyro rates alone |
-| Coach | `api/coach.js`, `src/coach/` | Gemini via `@google/genai`, JSON schema output, labeled local fallback if unavailable |
-| Adapt and plan | `api/adapt.js`, `api/plan.js`, `src/ui/` | Control adaptation and practice plans, each with tests |
-| Voice | `api/live-token.js`, `src/coach/live.js` | Gemini Live session with function calls into the game |
-| Camera | `src/camera/` | MediaPipe Pose landmarks (33 per sample), joint angles scaled by frame aspect, replay |
-| Shared contract | `src/shared/contract.js` | `Sample`, `Features`, `ThrowParams`, `ThrowResult`, `CoachReply`, written first so parallel work fit together |
-
 ## Where Gemini is used, and where it is not
 
 Gemini **explains and adapts**; it never decides what the pins do.
@@ -85,53 +147,15 @@ Gemini **explains and adapts**; it never decides what the pins do.
 - **Key handling:** `GEMINI_API_KEY` lives only in `.env.local` and the server environment, never in
   a `VITE_` variable or client source.
 
-## Play
-
-Open your deployment on a laptop, scan the QR code with your phone, tap **Enable motion**, allow the
-sensor prompt, hold the screen, swing, release. A game has ten frames; use **New game** or swing again
-after completion to restart.
-
-Hardware volume buttons are not reliably exposed by mobile browsers, so hold-to-record on the
-touchscreen is the supported control.
-
-## Run it
-
-```sh
-git clone https://github.com/aaravhmodi/motionplay && cd motionplay
-```
-
-Node 22.12+ or 24.
+## Develop
 
 ```text
 npm install
 echo GEMINI_API_KEY=your-key > .env.local   # git-ignored
 npm run dev
-npm test        # 67 tests across 13 files
-npm run build
+npm test
 node scripts/verify-coach.mjs   # one real Gemini check with synthetic measurements
 ```
-
-Phone motion needs **HTTPS**; plain HTTP over your Wi-Fi IP will not enable the sensors. Use the
-deployed URL for real phone testing. The last twenty throws are kept in the laptop browser's local
-storage.
-
-## Deploy
-
-The relay keeps open connections in memory, so the game needs one long-running Node process. Phones
-only expose motion sensors over **HTTPS**.
-
-```sh
-cp .env.example .env          # add your Gemini API key
-docker compose up -d --build  # http://127.0.0.1:8099
-```
-
-Then put HTTPS in front of it, one of:
-
-- **Tailscale** (private): `tailscale serve --bg --https=8445 http://127.0.0.1:8099`
-- **Public, temporary**: `docker compose --profile tunnel up -d`. Anyone with the address can use your Gemini key.
-- Your own Caddy or nginx with a domain.
-
-Without Docker: `npm install && npm run build && GEMINI_API_KEY=your-key npm start`.
 
 ## Limits
 
