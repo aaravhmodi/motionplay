@@ -17,7 +17,9 @@ Swing it to bowl on your laptop, then get coached by Gemini<br>on what your moti
 
 [What it does](#what-it-does) · [Set it up](#set-it-up) · [Play](#play) · [Architecture](#architecture) · [Limits](#limits)
 
-<img src="docs/motionplay.png" width="880" alt="The bowling lane with the QR code that pairs your phone">
+<a href="docs/demo.mp4"><img src="docs/demo.webp" width="880" alt="Demo video of motionplay"></a>
+
+<p><a href="docs/demo.mp4"><b>▶ Watch the 35-second demo</b></a></p>
 
 <sub>The laptop screen: scan the code with your phone to pair it. The look is inspired by console sports menus; no Nintendo hardware or Wii SDK is used.</sub>
 
