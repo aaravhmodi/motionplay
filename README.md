@@ -17,9 +17,9 @@ Swing it to bowl on your laptop, then get coached by Gemini<br>on what your moti
 
 [What it does](#what-it-does) · [Set it up](#set-it-up) · [Play](#play) · [Architecture](#architecture) · [Limits](#limits)
 
-<a href="docs/demo.mp4"><img src="docs/demo.webp" width="880" alt="Demo video of motionplay"></a>
+<img src="docs/demo.webp" width="880" alt="Demo video of motionplay">
 
-<p><a href="docs/demo.mp4"><b>▶ Watch the 35-second demo</b></a></p>
+<p><a href="docs/demo.mp4?raw=true">Download the 35-second demo as MP4</a></p>
 
 <sub>The laptop screen: scan the code with your phone to pair it. The look is inspired by console sports menus; no Nintendo hardware or Wii SDK is used.</sub>
 
