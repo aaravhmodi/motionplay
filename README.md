@@ -25,12 +25,6 @@ Swing it to bowl on your laptop, then get coached by Gemini<br>on what your moti
 
 </div>
 
-## Architecture diagram
-
-[![Architecture diagram of aaravhmodi/motionplay](https://gitdiagram.com/aaravhmodi/motionplay/diagram.png)](https://gitdiagram.com/aaravhmodi/motionplay)
-
-Drawn from the code by [GitDiagram](https://gitdiagram.com/aaravhmodi/motionplay). Click the picture to explore it.
-
 ## What it does
 
 A hackathon project for the Google DeepMind challenge: turn a phone into a motion controller, and make the feedback about your swing measurable instead of vague.
@@ -142,6 +136,96 @@ flowchart LR
 4. Features map to ball speed, direction and hook. **Physics decides the pins**, not the model.
 5. Features, result and the last 20 throws go to the coach; the reply is validated against a
    schema before anything is shown.
+
+<!-- architecture-diagram -->
+### Architecture diagram
+
+```mermaid
+flowchart TD
+
+subgraph group_phone_controller["Phone controller"]
+  node_controller_app["Controller app<br/>[main.js]"]
+  node_motion_capture["Motion capture<br/>[capture.js]"]
+  node_haptics["Haptics<br/>[haptics.js]"]
+  node_relay_client["Relay client<br/>[net.js]"]
+end
+
+subgraph group_relay["Relay"]
+  node_websocket_relay["WebSocket relay<br/>[relay.js]"]
+end
+
+subgraph group_laptop_game["Laptop game"]
+  node_game_bootstrap["Game bootstrap<br/>[main.js]"]
+  node_camera_and_pose["Camera and pose<br/>[index.js]"]
+  node_replay["Replay<br/>[replay.js]"]
+  node_bowling_game["Bowling game<br/>[index.js]"]
+  node_pin_physics["Pin physics<br/>[physics.js]"]
+  node_scoring["Scoring<br/>[scoring.js]"]
+  node_game_audio["Game audio<br/>[audio.js]"]
+end
+
+subgraph group_coaching["Coaching"]
+  node_motion_features["Motion features<br/>[features.js]"]
+  node_coach_client["Coach client<br/>[index.js]"]
+  node_coach_schema["Coach schema<br/>[schema.js]"]
+  node_coach_api["Coach API<br/>[coach.js]"]
+  node_plan_api["Plan API<br/>[plan.js]"]
+  node_adapt_api["Adapt API<br/>[adapt.js]"]
+end
+
+node_gemini{{"Gemini"}}
+
+node_controller_app -->|"captures motion"| node_motion_capture
+node_controller_app -->|"gives feedback"| node_haptics
+node_controller_app -->|"streams pose"| node_relay_client
+node_relay_client -.->|"relays pose"| node_websocket_relay
+node_websocket_relay -.->|"delivers swing"| node_game_bootstrap
+node_game_bootstrap -->|"replays swing"| node_replay
+node_game_bootstrap -->|"tracks pose"| node_camera_and_pose
+node_game_bootstrap -->|"runs lane"| node_bowling_game
+node_bowling_game -->|"simulates pins"| node_pin_physics
+node_bowling_game -->|"scores frames"| node_scoring
+node_bowling_game -->|"plays sound"| node_game_audio
+node_game_bootstrap -->|"extracts features"| node_motion_features
+node_motion_features -.->|"requests coaching"| node_coach_client
+node_coach_client -.->|"analyzes swing"| node_coach_api
+node_coach_api -->|"generates feedback"| node_gemini
+node_coach_client -->|"validates response"| node_coach_schema
+node_adapt_api -.->|"builds practice plan"| node_plan_api
+node_plan_api -->|"plans drills"| node_gemini
+
+click node_controller_app "https://github.com/aaravhmodi/motionplay/blob/main/src/controller/main.js"
+click node_motion_capture "https://github.com/aaravhmodi/motionplay/blob/main/src/controller/capture.js"
+click node_haptics "https://github.com/aaravhmodi/motionplay/blob/main/src/controller/haptics.js"
+click node_relay_client "https://github.com/aaravhmodi/motionplay/blob/main/src/net.js"
+click node_websocket_relay "https://github.com/aaravhmodi/motionplay/blob/main/server/relay.js"
+click node_game_bootstrap "https://github.com/aaravhmodi/motionplay/blob/main/src/main.js"
+click node_camera_and_pose "https://github.com/aaravhmodi/motionplay/blob/main/src/camera/index.js"
+click node_replay "https://github.com/aaravhmodi/motionplay/blob/main/src/camera/replay.js"
+click node_bowling_game "https://github.com/aaravhmodi/motionplay/blob/main/src/game/index.js"
+click node_pin_physics "https://github.com/aaravhmodi/motionplay/blob/main/src/game/physics.js"
+click node_scoring "https://github.com/aaravhmodi/motionplay/blob/main/src/game/scoring.js"
+click node_game_audio "https://github.com/aaravhmodi/motionplay/blob/main/src/game/audio.js"
+click node_motion_features "https://github.com/aaravhmodi/motionplay/blob/main/src/motion/features.js"
+click node_coach_client "https://github.com/aaravhmodi/motionplay/blob/main/src/coach/index.js"
+click node_coach_schema "https://github.com/aaravhmodi/motionplay/blob/main/src/coach/schema.js"
+click node_coach_api "https://github.com/aaravhmodi/motionplay/blob/main/api/coach.js"
+click node_plan_api "https://github.com/aaravhmodi/motionplay/blob/main/api/plan.js"
+click node_adapt_api "https://github.com/aaravhmodi/motionplay/blob/main/api/adapt.js"
+
+classDef toneNeutral fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a
+classDef toneBlue fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#172554
+classDef toneAmber fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#78350f
+classDef toneMint fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#14532d
+classDef toneRose fill:#ffe4e6,stroke:#e11d48,stroke-width:1.5px,color:#881337
+classDef toneIndigo fill:#e0e7ff,stroke:#4f46e5,stroke-width:1.5px,color:#312e81
+classDef toneTeal fill:#ccfbf1,stroke:#0f766e,stroke-width:1.5px,color:#134e4a
+class node_controller_app,node_motion_capture,node_haptics,node_relay_client toneBlue
+class node_websocket_relay toneAmber
+class node_game_bootstrap,node_camera_and_pose,node_replay,node_bowling_game,node_pin_physics,node_scoring,node_game_audio toneMint
+class node_motion_features,node_coach_client,node_coach_schema,node_coach_api,node_plan_api,node_adapt_api toneRose
+class node_gemini toneIndigo
+```
 
 ## Where Gemini is used, and where it is not
 
