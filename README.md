@@ -25,6 +25,12 @@ Swing it to bowl on your laptop, then get coached by Gemini<br>on what your moti
 
 </div>
 
+## Architecture diagram
+
+[![Architecture diagram of aaravhmodi/motionplay](https://gitdiagram.com/aaravhmodi/motionplay/diagram.png)](https://gitdiagram.com/aaravhmodi/motionplay)
+
+Drawn from the code by [GitDiagram](https://gitdiagram.com/aaravhmodi/motionplay). Click the picture to explore it.
+
 ## What it does
 
 A hackathon project for the Google DeepMind challenge: turn a phone into a motion controller, and make the feedback about your swing measurable instead of vague.
